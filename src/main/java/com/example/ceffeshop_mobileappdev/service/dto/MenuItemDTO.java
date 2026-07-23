@@ -7,6 +7,7 @@ import java.time.Instant;
 @Data
 public class MenuItemDTO {
     private Integer id;
+    private String sku;
     private String name;
     private String description;
     private BigDecimal basePrice;

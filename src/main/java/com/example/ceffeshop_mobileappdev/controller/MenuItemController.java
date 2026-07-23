@@ -56,7 +56,7 @@ public class MenuItemController {
 
     // BR-12: thêm món mới chỉ dành riêng cho Admin.
     @PostMapping
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('" + AuthoritiesConstants.MANAGER + "','" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<ApiResponse<MenuItemDTO>> createMenuItem(@Valid @RequestBody MenuItemDTO menuItemDTO) {
         if (menuItemDTO.getId() != null) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Một món mới không được phép có ID trước"));
@@ -102,14 +102,25 @@ public class MenuItemController {
     // --- Endpoint: Lấy menu theo chi nhánh ---
     @GetMapping({"/branch/{branchId}", "/by-branch/{branchId}"})
     public ResponseEntity<ApiResponse<List<MenuItemDTO>>> getMenuByBranch(@PathVariable Integer branchId) {
-        List<MenuItem> items = branchMenuItemRepository.findAvailableMenuItemsByBranchId(branchId);
-        if (items == null || items.isEmpty()) {
-            // Fallback: Lấy toàn bộ món nếu chưa gán riêng cho chi nhánh
-            List<MenuItemDTO> allItems = menuItemQueryService.findByCriteria(new MenuItemCriteria());
-            return ResponseEntity.ok(ApiResponse.success(allItems, "Lấy menu mặc định cho chi nhánh thành công"));
+        List<MenuItem> branchItems = branchMenuItemRepository.findAvailableMenuItemsByBranchId(branchId);
+        List<MenuItemDTO> allItems = menuItemQueryService.findByCriteria(new MenuItemCriteria());
+
+        if (branchItems == null || branchItems.isEmpty()) {
+            return ResponseEntity.ok(ApiResponse.success(allItems, "Lấy menu chi nhánh thành công"));
         }
-        List<MenuItemDTO> dtos = items.stream().map(menuItemMapper::toDto).toList();
-        return ResponseEntity.ok(ApiResponse.success(dtos, "Lấy menu theo chi nhánh thành công"));
+
+        // Hợp nhất danh sách món thuộc chi nhánh + các món mới chưa gán chi nhánh để hiển thị đầy đủ
+        List<MenuItemDTO> branchDTOs = branchItems.stream().map(menuItemMapper::toDto).toList();
+        java.util.Set<Integer> branchItemIds = branchDTOs.stream().map(MenuItemDTO::getId).collect(java.util.stream.Collectors.toSet());
+
+        java.util.List<MenuItemDTO> resultList = new java.util.ArrayList<>(branchDTOs);
+        for (MenuItemDTO dto : allItems) {
+            if (!branchItemIds.contains(dto.getId())) {
+                resultList.add(dto);
+            }
+        }
+
+        return ResponseEntity.ok(ApiResponse.success(resultList, "Lấy menu theo chi nhánh thành công"));
     }
 
     // --- Endpoint: Chi tiết 1 món + customizations ---
@@ -177,16 +188,12 @@ public class MenuItemController {
                     .body(ApiResponse.error("Không tìm thấy nhóm tùy chọn với id: " + groupId));
         }
 
-        MenuItemCustomizationId linkId = new MenuItemCustomizationId();
-        linkId.setMenuItemID(menuItemId);
-        linkId.setGroupID(groupId);
-
-        if (!menuItemCustomizationRepository.existsById(linkId)) {
-            MenuItemCustomization link = new MenuItemCustomization();
-            link.setId(linkId);
-            link.setMenuItemID(menuItem);
-            link.setGroupID(group);
-            menuItemCustomizationRepository.save(link);
+        try {
+            menuItemCustomizationRepository.insertNative(groupId, menuItemId);
+        } catch (Exception e) {
+            try {
+                menuItemCustomizationRepository.insertNativeDual(groupId, menuItemId);
+            } catch (Exception ignored) {}
         }
         return ResponseEntity.ok(ApiResponse.success(null, "Gắn nhóm tùy chọn vào món thành công"));
     }
@@ -198,15 +205,7 @@ public class MenuItemController {
             @PathVariable Integer menuItemId,
             @PathVariable Integer groupId
     ) {
-        MenuItemCustomizationId linkId = new MenuItemCustomizationId();
-        linkId.setMenuItemID(menuItemId);
-        linkId.setGroupID(groupId);
-
-        if (!menuItemCustomizationRepository.existsById(linkId)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(ApiResponse.error("Món chưa được gắn với nhóm tùy chọn này"));
-        }
-        menuItemCustomizationRepository.deleteById(linkId);
+        menuItemCustomizationRepository.deleteNative(groupId, menuItemId);
         return ResponseEntity.ok(ApiResponse.success(null, "Gỡ nhóm tùy chọn khỏi món thành công"));
     }
 }

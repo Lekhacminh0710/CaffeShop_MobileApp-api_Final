@@ -24,9 +24,8 @@ public class OrderItem {
     @JoinColumn(name = "OrderID", nullable = false)
     private Order orderID;
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "MenuItemID", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "menu_itemid", nullable = true)
     private MenuItem menuItemID;
 
     @NotNull

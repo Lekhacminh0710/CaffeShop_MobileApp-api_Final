@@ -44,6 +44,7 @@ public class RecipeQueryService extends QueryService<Recipe> {
         if (criteria != null) {
             specification = Specification.allOf(
                 Boolean.TRUE.equals(criteria.getDistinct()) ? distinct(criteria.getDistinct()) : Specification.unrestricted(),
+                buildSpecification(criteria.getMenuItemId(), root -> root.get("id").get("menuItemID")),
                 buildSpecification(criteria.getIngredientId(), root -> root.join(Recipe_.ingredientID, JoinType.LEFT).get(Ingredient_.id)),
                 buildSpecification(criteria.getIngredientName(), root -> root.join(Recipe_.ingredientID, JoinType.LEFT).get(Ingredient_.ingredientName)),
                 buildRangeSpecification(criteria.getQuantityRequired(), Recipe_.standardQuantity)

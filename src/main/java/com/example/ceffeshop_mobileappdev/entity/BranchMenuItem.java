@@ -13,14 +13,13 @@ public class BranchMenuItem {
     @EmbeddedId
     private BranchMenuItemId id;
 
-    @MapsId("branchID")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "BranchID", nullable = false)
+    // Chỉ load lazy để đọc, KHÔNG để Hibernate ghi lại (id đã giữ khoá chính)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "BranchID", insertable = false, updatable = false)
     private Branch branchID;
 
-    @MapsId("menuItemID")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "MenuItemID", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "MenuItemID", insertable = false, updatable = false)
     private MenuItem menuItemID;
 
     @ColumnDefault("1")

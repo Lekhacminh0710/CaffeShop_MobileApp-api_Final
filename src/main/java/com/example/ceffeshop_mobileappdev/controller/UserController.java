@@ -24,7 +24,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
 public class UserController {
 
     private final UserService userService;
@@ -32,12 +31,14 @@ public class UserController {
     private final AuditLogService auditLogService;
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<List<UserDTO>>> getAllUsers(UserCriteria criteria) {
         List<UserDTO> users = userQueryService.findByCriteria(criteria);
         return ResponseEntity.ok(ApiResponse.success(users, "Lấy danh sách người dùng thành công"));
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<ApiResponse<UserDTO>> createUser(@Valid @RequestBody UserDTO request) {
         UserDTO createdUser = userService.createUser(request);
         auditLogService.log("Users", "INSERT", createdUser.getId(), null, createdUser);
@@ -46,6 +47,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<ApiResponse<UserDTO>> updateUser(@PathVariable Integer id, @RequestBody UserDTO request) {
         try {
             UserDTO updated = userService.updateUser(id, request);
@@ -58,6 +60,7 @@ public class UserController {
 
     /** Khoá/mở tài khoản — thay cho xoá cứng (BR-13). Body: {"status": "Active" | "Inactive"}. */
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<ApiResponse<UserDTO>> setStatus(@PathVariable Integer id, @RequestBody StatusRequest request) {
         try {
             UserDTO updated = userService.setStatus(id, request.getStatus());

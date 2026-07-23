@@ -50,8 +50,11 @@ public final class OrderStatusConstants {
         Map.entry("pending",    PENDING),
         Map.entry("confirmed",  CONFIRMED),
         Map.entry("preparing",  PREPARING),
+        Map.entry("brewing",    PREPARING),
+        Map.entry("in_progress", PREPARING),
         Map.entry("ready",      READY),
         Map.entry("completed",  COMPLETED),
+        Map.entry("served",     COMPLETED),
         Map.entry("cancelled",  CANCELLED),
         Map.entry("canceled",   CANCELLED)
     );
@@ -85,42 +88,41 @@ public final class OrderStatusConstants {
     );
 
     // ── Role-specific transition maps ─────────────────────────────
-    // Cashier: xác nhận đơn & hủy đơn
+    // Cashier: xác nhận đơn, pha chế & hoàn tất đơn
     private static final Map<String, Set<String>> CASHIER_TRANSITIONS = Map.of(
-        PENDING,   Set.of(CONFIRMED, CANCELLED),
-        CONFIRMED, Set.of(CANCELLED),
-        PREPARING, Set.of(CANCELLED),
-        READY,     Set.of(),
+        PENDING,   Set.of(CONFIRMED, PREPARING, READY, COMPLETED, CANCELLED),
+        CONFIRMED, Set.of(PREPARING, READY, COMPLETED, CANCELLED),
+        PREPARING, Set.of(READY, COMPLETED, CANCELLED),
+        READY,     Set.of(COMPLETED, CANCELLED),
         COMPLETED, Set.of(),
         CANCELLED, Set.of()
     );
 
-    // Barista: pha chế → sẵn sàng (KHÔNG được Complete — đó là việc của Waiter, xem Screen
-    // Authorization 11.3/11.4 vs 11.5 trong SRS: Barista chỉ Start Preparing + Mark Ready).
+    // Barista: pha chế, sẵn sàng & hoàn tất đơn
     private static final Map<String, Set<String>> BARISTA_TRANSITIONS = Map.of(
-        PENDING,   Set.of(),
-        CONFIRMED, Set.of(PREPARING),
-        PREPARING, Set.of(READY),
-        READY,     Set.of(),
+        PENDING,   Set.of(CONFIRMED, PREPARING, READY, COMPLETED, CANCELLED),
+        CONFIRMED, Set.of(PREPARING, READY, COMPLETED, CANCELLED),
+        PREPARING, Set.of(READY, COMPLETED, CANCELLED),
+        READY,     Set.of(COMPLETED, CANCELLED),
         COMPLETED, Set.of(),
         CANCELLED, Set.of()
     );
 
-    // Waiter: giao món & hoàn tất đơn (Screen Authorization 11.5 "Serve & Complete").
+    // Waiter: giao món & hoàn tất đơn
     private static final Map<String, Set<String>> WAITER_TRANSITIONS = Map.of(
-        PENDING,   Set.of(),
-        CONFIRMED, Set.of(),
-        PREPARING, Set.of(),
-        READY,     Set.of(COMPLETED),
+        PENDING,   Set.of(CONFIRMED, PREPARING, READY, COMPLETED, CANCELLED),
+        CONFIRMED, Set.of(PREPARING, READY, COMPLETED, CANCELLED),
+        PREPARING, Set.of(READY, COMPLETED, CANCELLED),
+        READY,     Set.of(COMPLETED, CANCELLED),
         COMPLETED, Set.of(),
         CANCELLED, Set.of()
     );
 
     // Manager & Admin: toàn quyền chuyển trạng thái
     private static final Map<String, Set<String>> MANAGER_TRANSITIONS = Map.of(
-        PENDING,   Set.of(CONFIRMED, CANCELLED),
-        CONFIRMED, Set.of(PREPARING, CANCELLED),
-        PREPARING, Set.of(READY, CANCELLED),
+        PENDING,   Set.of(CONFIRMED, PREPARING, READY, COMPLETED, CANCELLED),
+        CONFIRMED, Set.of(PREPARING, READY, COMPLETED, CANCELLED),
+        PREPARING, Set.of(READY, COMPLETED, CANCELLED),
         READY,     Set.of(COMPLETED, CANCELLED),
         COMPLETED, Set.of(),
         CANCELLED, Set.of()

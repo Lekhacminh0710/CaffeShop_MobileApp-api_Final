@@ -19,7 +19,7 @@ public interface MenuItemMapper {
     @Mapping(source = "categoryId", target = "categoryID.id")
     @Mapping(source = "status", target = "isAvailable", qualifiedByName = "statusToBoolean")
     @Mapping(target = "taxRate", constant = "10.00")
-    @Mapping(target = "sku", constant = "SKU-TEMP")
+    @Mapping(target = "sku", expression = "java(dto.getSku() != null && !dto.getSku().isBlank() ? dto.getSku() : \"SKU-\" + (System.currentTimeMillis() % 10000000))")
     MenuItem toEntity(MenuItemDTO dto);
 
     @Named("booleanToStatus")

@@ -12,15 +12,12 @@ public class MenuItemCustomization {
     @EmbeddedId
     private MenuItemCustomizationId id;
 
-    @MapsId("menuItemID")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "MenuItemID", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "MenuItemID", insertable = false, updatable = false)
     private MenuItem menuItemID;
 
-    @MapsId("groupID")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "GroupID", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "GroupID", insertable = false, updatable = false)
     private CustomizationGroup groupID;
 
-
-}
+}

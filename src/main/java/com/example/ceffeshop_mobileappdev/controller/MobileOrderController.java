@@ -156,12 +156,12 @@ public class MobileOrderController {
         if (isStaff) {
             order.setOrderSource("POS Counter");
             userRepository.findById(userId.intValue()).ifPresent(order::setCashierID);
-            // UC-POS-01 BR-01: gắn đơn quầy vào ca (Shift) hiện đang mở của Cashier, nếu có,
-            // để Shift History/đóng ca tính đúng doanh thu tiền mặt theo ca.
             shiftRepository.findFirstByCashierID_IdAndStatusOrderByStartTimeDesc(userId.intValue(), OrderStatusConstants.SHIFT_OPEN)
                 .ifPresent(order::setShiftID);
+            order.setOrderStatus(OrderStatusConstants.CONFIRMED);
         } else {
             order.setOrderSource("Mobile App");
+            order.setOrderStatus(OrderStatusConstants.PENDING);
         }
         order.setFulfillmentMode(OrderStatusConstants.normalizeFulfillmentMode(request.getFulfillmentMode()));
         order.setPaymentMethod(OrderStatusConstants.normalizePaymentMethod(request.getPaymentMethod()));
@@ -169,8 +169,7 @@ public class MobileOrderController {
         order.setVATAmount(vatAmount);
         order.setDiscountAmount(discountAmount.add(pointsDiscount));
         order.setFinalAmount(finalAmount);
-        order.setOrderStatus(OrderStatusConstants.PENDING);
-        order.setPaymentStatus(OrderStatusConstants.UNPAID);
+        order.setPaymentStatus(isStaff || !"Cash".equalsIgnoreCase(order.getPaymentMethod()) ? OrderStatusConstants.PAID : OrderStatusConstants.UNPAID);
         order.setCreatedAt(Instant.now());
         order.setUpdatedAt(Instant.now());
         order.setOrderCode("TEMP");
@@ -279,7 +278,7 @@ public class MobileOrderController {
     @GetMapping("/branch/{branchId}")
     public ResponseEntity<ApiResponse<List<OrderDTO>>> getOrdersByBranch(@PathVariable Integer branchId) {
         List<Order> orders = orderRepository.findByBranchID_Id(branchId, Sort.by(Sort.Direction.DESC, "createdAt"));
-        List<OrderDTO> dtos = orders.stream().map(order -> toOrderDTO(order, false)).toList();
+        List<OrderDTO> dtos = orders.stream().map(order -> toOrderDTO(order, true)).toList();
         return ResponseEntity.ok(ApiResponse.success(dtos, "Lấy đơn hàng chi nhánh thành công"));
     }
 
