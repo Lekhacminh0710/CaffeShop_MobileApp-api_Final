@@ -19,6 +19,8 @@ import jakarta.persistence.criteria.JoinType;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.example.ceffeshop_mobileappdev.repository.UserBranchRepository;
+
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -26,17 +28,28 @@ public class UserQueryService extends QueryService<User> {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final UserBranchRepository userBranchRepository;
 
     public List<UserDTO> findByCriteria(UserCriteria criteria) {
         final Specification<User> specification = createSpecification(criteria);
         return userRepository.findAll(specification).stream()
-                .map(userMapper::toDto)
+                .map(user -> {
+                    UserDTO dto = userMapper.toDto(user);
+                    userBranchRepository.findFirstById_UserID(user.getId())
+                        .ifPresent(ub -> dto.setBranchId(ub.getBranchID().getId()));
+                    return dto;
+                })
                 .collect(Collectors.toList());
     }
 
     public Page<UserDTO> findByCriteria(UserCriteria criteria, Pageable page) {
         final Specification<User> specification = createSpecification(criteria);
-        return userRepository.findAll(specification, page).map(userMapper::toDto);
+        return userRepository.findAll(specification, page).map(user -> {
+            UserDTO dto = userMapper.toDto(user);
+            userBranchRepository.findFirstById_UserID(user.getId())
+                .ifPresent(ub -> dto.setBranchId(ub.getBranchID().getId()));
+            return dto;
+        });
     }
 
     protected Specification<User> createSpecification(UserCriteria criteria) {

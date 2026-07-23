@@ -16,6 +16,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.example.ceffeshop_mobileappdev.entity.Branch;
+import com.example.ceffeshop_mobileappdev.entity.UserBranch;
+import com.example.ceffeshop_mobileappdev.entity.UserBranchId;
+import com.example.ceffeshop_mobileappdev.repository.BranchRepository;
+import com.example.ceffeshop_mobileappdev.repository.UserBranchRepository;
+
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
@@ -24,6 +30,15 @@ public class UserServiceImpl implements UserService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final UserBranchRepository userBranchRepository;
+    private final BranchRepository branchRepository;
+
+    private UserDTO toUserDTOWithBranch(User user) {
+        UserDTO dto = userMapper.toDto(user);
+        userBranchRepository.findFirstById_UserID(user.getId())
+                .ifPresent(ub -> dto.setBranchId(ub.getBranchID().getId()));
+        return dto;
+    }
 
     @Override
     @Transactional
@@ -49,7 +64,22 @@ public class UserServiceImpl implements UserService {
         user.setUpdatedAt(Instant.now());
 
         User savedUser = userRepository.save(user);
-        return userMapper.toDto(savedUser);
+
+        if (request.getBranchId() != null) {
+            Branch branch = branchRepository.findById(request.getBranchId())
+                    .orElseThrow(() -> new RuntimeException("Chi nhánh không tồn tại"));
+            UserBranch ub = new UserBranch();
+            UserBranchId ubId = new UserBranchId();
+            ubId.setUserID(savedUser.getId());
+            ubId.setBranchID(branch.getId());
+            ub.setId(ubId);
+            ub.setUserID(savedUser);
+            ub.setBranchID(branch);
+            ub.setAssignedAt(Instant.now());
+            userBranchRepository.save(ub);
+        }
+
+        return toUserDTOWithBranch(savedUser);
     }
 
     @Override
@@ -80,7 +110,40 @@ public class UserServiceImpl implements UserService {
         }
         user.setUpdatedAt(Instant.now());
         User saved = userRepository.save(user);
-        return userMapper.toDto(saved);
+
+        if (request.getBranchId() != null) {
+            Branch branch = branchRepository.findById(request.getBranchId())
+                    .orElseThrow(() -> new RuntimeException("Chi nhánh không tồn tại"));
+
+            userBranchRepository.findFirstById_UserID(id).ifPresentOrElse(ub -> {
+                if (!ub.getBranchID().getId().equals(request.getBranchId())) {
+                    userBranchRepository.delete(ub);
+                    userBranchRepository.flush();
+
+                    UserBranch newUb = new UserBranch();
+                    UserBranchId newUbId = new UserBranchId();
+                    newUbId.setUserID(id);
+                    newUbId.setBranchID(branch.getId());
+                    newUb.setId(newUbId);
+                    newUb.setUserID(saved);
+                    newUb.setBranchID(branch);
+                    newUb.setAssignedAt(Instant.now());
+                    userBranchRepository.save(newUb);
+                }
+            }, () -> {
+                UserBranch newUb = new UserBranch();
+                UserBranchId newUbId = new UserBranchId();
+                newUbId.setUserID(id);
+                newUbId.setBranchID(branch.getId());
+                newUb.setId(newUbId);
+                newUb.setUserID(saved);
+                newUb.setBranchID(branch);
+                newUb.setAssignedAt(Instant.now());
+                userBranchRepository.save(newUb);
+            });
+        }
+
+        return toUserDTOWithBranch(saved);
     }
 
     /** BR-13: Admin khoá/mở tài khoản Manager/Staff toàn hệ thống (không xoá cứng). */
@@ -92,6 +155,6 @@ public class UserServiceImpl implements UserService {
         user.setStatus(status);
         user.setUpdatedAt(Instant.now());
         User saved = userRepository.save(user);
-        return userMapper.toDto(saved);
+        return toUserDTOWithBranch(saved);
     }
 }

@@ -30,4 +30,5 @@ public class UserDTO {
     private String roleName;
     private String status;
     private Instant createdAt;
+    private Integer branchId;
 }
