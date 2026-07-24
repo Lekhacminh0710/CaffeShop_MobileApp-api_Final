@@ -9,6 +9,7 @@ import com.example.ceffeshop_mobileappdev.service.mapper.BranchInventoryMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
 import java.util.Optional;
 
 @Service
@@ -21,7 +22,15 @@ public class BranchInventoryServiceImpl implements BranchInventoryService {
 
     @Override
     public BranchInventoryDTO save(BranchInventoryDTO dto) {
-        BranchInventory entity = branchInventoryMapper.toEntity(dto);
+        BranchInventoryId id = new BranchInventoryId();
+        id.setBranchID(dto.getBranchId());
+        id.setIngredientID(dto.getIngredientId());
+
+        BranchInventory entity = branchInventoryRepository.findById(id)
+            .orElseGet(() -> branchInventoryMapper.toEntity(dto));
+
+        entity.setCurrentStock(dto.getQuantityAvailable());
+        entity.setUpdatedAt(Instant.now());
         entity = branchInventoryRepository.save(entity);
         return branchInventoryMapper.toDto(entity);
     }
